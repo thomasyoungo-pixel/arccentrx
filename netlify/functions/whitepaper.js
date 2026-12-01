@@ -39,7 +39,8 @@ const BOARDS = {
   "contact": WEBSITE_LEADS,
   "industry-fintech": WEBSITE_LEADS,
   "industry-credit-unions": WEBSITE_LEADS,
-  "industry-healthcare": WEBSITE_LEADS
+  "industry-healthcare": WEBSITE_LEADS,
+  "accelerate": WEBSITE_LEADS
 };
 const DEFAULT_BOARD_SLUG = "services-overview";
 
@@ -77,6 +78,8 @@ exports.handler = async function (event) {
   const tag = (body.tag || "").toString().trim().slice(0, 60);
   const message = (body.message || "").toString().trim().slice(0, 5000);
   const subject = (body.subject || "").toString().trim().slice(0, 300);
+  // Accelerate form: athletic director/staff, sponsor/donor, executive, other.
+  const role = (body.role || "").toString().trim().slice(0, 100);
 
   // Honeypot (in case the browser check is bypassed): silently accept and drop.
   if (body.company_website) {
@@ -138,7 +141,8 @@ exports.handler = async function (event) {
     // Message (plus subject, if given) -> "Message" or "Comments" column, if one
     // exists. Always captured in Updates too.
     const messageCol = findCol(cols, { title: "Message" }) || findCol(cols, { title: "Comments" });
-    const messageText = (subject ? "Subject: " + subject + (message ? "\n\n" : "") : "") + message;
+    const messageText = (role ? "Role: " + role + (subject || message ? "\n\n" : "") : "") +
+      (subject ? "Subject: " + subject + (message ? "\n\n" : "") : "") + message;
     if (messageCol && messageText) {
       columnValues[messageCol.id] = colValue(messageCol.type, messageText);
     }
@@ -176,13 +180,14 @@ exports.handler = async function (event) {
 
     // 2) Post the full submission as an update on the item (belt-and-suspenders).
     const detail =
-      (message || subject ? "Contact request" : "Download request") + "\n\n" +
+      (message || subject || role ? "Contact request" : "Download request") + "\n\n" +
       "Name: " + (name || "(not given)") + "\n" +
       "Email: " + email +
       (company ? "\nCompany: " + company : "") +
       (paper ? "\nPaper: " + paper : "") +
       (source ? "\nSource: " + source : "") +
       (sourceDetail ? "\nSource detail: " + sourceDetail : "") +
+      (role ? "\nRole: " + role : "") +
       (subject ? "\nSubject: " + subject : "") +
       (message ? "\n\nMessage:\n" + message : "");
 
