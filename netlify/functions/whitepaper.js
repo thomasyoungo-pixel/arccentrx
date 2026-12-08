@@ -48,8 +48,7 @@ const DEFAULT_BOARD_SLUG = "services-overview";
 // workspace's Contacts board, with the message in Notes and in Updates.
 const NIL_CONTACTS = {
   board: "18442586011",
-  groupSchool: "topics",             // "School contacts"
-  groupSponsor: "group_mm9pthgs",    // "Sponsors and donors"
+  group: "group_mm9v8s4r",           // "Website leads": sorted by hand from here
   emailCol: "email_mm9p1rt0",
   roleCol: "dropdown_mm9p86ca",
   notesCol: "long_text_mm9pxtrz"
@@ -249,7 +248,7 @@ async function createNilContact(lead, headers) {
     "}",
     {
       board: NIL_CONTACTS.board,
-      group: isSponsor ? NIL_CONTACTS.groupSponsor : NIL_CONTACTS.groupSchool,
+      group: NIL_CONTACTS.group,
       name: lead.name || lead.email,
       cols: JSON.stringify(cols)
     },
