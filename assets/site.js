@@ -109,7 +109,7 @@
           '<p>The team you want in the room. We assess, align, and accelerate, and we do the work.</p>' +
         '</div>' +
         '<div class="footer-col"><h4>Company</h4>' +
-          '<a href="about.html">About</a><a href="methodology.html">Methodology</a><a href="contact.html">Contact</a>' +
+          '<a href="about.html">About</a><a href="methodology.html">Methodology</a><a href="/universityaccelerate">University Accelerate</a><a href="contact.html">Contact</a>' +
         '</div>' +
         '<div class="footer-col"><h4>Services</h4>' +
           '<a href="services.html#ai-strategy">AI Strategy</a>' +
