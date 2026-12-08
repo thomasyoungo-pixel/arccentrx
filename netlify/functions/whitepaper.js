@@ -44,6 +44,17 @@ const BOARDS = {
 };
 const DEFAULT_BOARD_SLUG = "services-overview";
 
+// Accelerate leads are also created as contacts on the NIL Accelerate
+// workspace's Contacts board, with the message in Notes and in Updates.
+const NIL_CONTACTS = {
+  board: "18442586011",
+  groupSchool: "topics",             // "School contacts"
+  groupSponsor: "group_mm9pthgs",    // "Sponsors and donors"
+  emailCol: "email_mm9p1rt0",
+  roleCol: "dropdown_mm9p86ca",
+  notesCol: "long_text_mm9pxtrz"
+};
+
 exports.handler = async function (event) {
   const token = process.env.MONDAY_API_TOKEN;
 
@@ -201,12 +212,57 @@ exports.handler = async function (event) {
       // The item was created either way — don't fail the whole request.
     }
 
+    // 3) Accelerate leads also become a contact on the NIL Contacts board.
+    if (boardSlug === "accelerate") {
+      try {
+        await createNilContact({ name, email, company, role, message, detail }, headers);
+      } catch (e) {
+        console.error("NIL contact create failed", e);
+        // The Website Leads item exists either way; don't fail the request.
+      }
+    }
+
     return json(200, { ok: true });
   } catch (err) {
     console.error("White paper function error", err);
     return json(502, { error: "Could not save contact" });
   }
 };
+
+async function createNilContact(lead, headers) {
+  const isSponsor = /sponsor|donor/i.test(lead.role);
+  const notes =
+    "From the Accelerate web form" +
+    (lead.role ? "\nRole: " + lead.role : "") +
+    (lead.company ? "\nOrganization: " + lead.company : "") +
+    (lead.message ? "\n\n" + lead.message : "");
+  const cols = {};
+  cols[NIL_CONTACTS.emailCol] = { email: lead.email, text: lead.email };
+  cols[NIL_CONTACTS.notesCol] = { text: notes };
+  // Only "Sponsor or donor" maps cleanly onto the board's Role labels; other
+  // form roles are too broad to guess, so they stay in Notes.
+  if (isSponsor) cols[NIL_CONTACTS.roleCol] = { labels: ["Sponsor / Donor"] };
+
+  const created = await gql(
+    "mutation ($board: ID!, $group: String, $name: String!, $cols: JSON) {" +
+    "  create_item (board_id: $board, group_id: $group, item_name: $name, column_values: $cols) { id }" +
+    "}",
+    {
+      board: NIL_CONTACTS.board,
+      group: isSponsor ? NIL_CONTACTS.groupSponsor : NIL_CONTACTS.groupSchool,
+      name: lead.name || lead.email,
+      cols: JSON.stringify(cols)
+    },
+    headers
+  );
+  const id = created && created.data && created.data.create_item && created.data.create_item.id;
+  if (!id) throw new Error("create_item: " + JSON.stringify(created));
+  await gql(
+    "mutation ($item: ID!, $bodyText: String!) { create_update (item_id: $item, body: $bodyText) { id } }",
+    { item: String(id), bodyText: lead.detail },
+    headers
+  );
+}
 
 async function getColumns(boardId, headers) {
   const q = "query ($b: [ID!]) { boards (ids: $b) { columns { id title type } } }";
